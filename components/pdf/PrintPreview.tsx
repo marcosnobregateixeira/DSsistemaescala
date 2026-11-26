@@ -20,9 +20,10 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose }) =
   const tableRef = useRef<HTMLTableElement>(null);
   
   const isExtra = roster.type === 'cat_extra';
-  const isAutoFit = roster.type === 'cat_odo' || roster.type === 'cat_psi';
+  const isAutoFit = roster.type === 'cat_odo' || roster.type === 'cat_psi' || roster.type === 'cat_amb';
   const isOdo = roster.type === 'cat_odo';
   const isPsi = roster.type === 'cat_psi';
+  const isAmb = roster.type === 'cat_amb';
   
   // Categorias específicas que usam layout vertical (Operational) - Agora inclui novas escalas personalizadas
   const isAmbOrPsi = roster.type === 'cat_amb' || roster.type === 'cat_psi' || roster.type === 'cat_odo' || roster.type === 'cat_ast' || !['cat_extra', 'cat_adm'].includes(roster.type);
@@ -81,9 +82,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose }) =
     const available = wrapper.clientHeight;
     const needed = table.offsetHeight || table.scrollHeight;
     if (available > 0 && needed > available) {
-      const ratio = (available - 6) / needed;
-      const nextScale = Math.max(0.45, Math.min(1, Number((scale * ratio).toFixed(3))));
-      if (nextScale < scale - 0.01) {
+      const ratio = (available - 2) / needed;
+      const nextScale = Math.max(0.30, Math.min(1, Number((scale * ratio).toFixed(3))));
+      if (nextScale < scale - 0.002) {
         setScale(nextScale);
       }
     }
@@ -590,7 +591,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose }) =
                                   if (isOptional) bgClass = 'bg-blue-100';
 
                                   return (
-                                     <th key={d.toISOString()} className={`${bgClass} border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAutoFit ? 'py-1 px-1' : 'p-1')} text-center align-middle`} style={{ width: `${100 / dates.length}%` }}>
+                                     <th key={d.toISOString()} className={`${bgClass} border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAmb ? 'py-0.5 px-0.5' : (isAutoFit ? 'py-1 px-1' : 'p-1'))} text-center align-middle`} style={{ width: `${100 / dates.length}%` }}>
                                         <div className={`font-black uppercase ${roster.type === 'cat_ast' ? 'leading-snug' : 'leading-tight'}`} style={{ fontSize: getScaledFontSize('header') }}>{['DOM','SEG','TER','QUA','QUI','SEX','SAB'][d.getDay()]}</div>
                                         <div className={`font-bold ${roster.type === 'cat_ast' ? 'leading-snug' : 'leading-tight'} mt-0.5`} style={{ fontSize: getScaledFontSize('tiny') }}>{d.getDate().toString().padStart(2,'0')}/{String(d.getMonth()+1).padStart(2,'0')}</div>
                                         {isHoliday && (
@@ -612,7 +613,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose }) =
                              {(roster.sections || []).map((sec, sIdx) => (
                                 <React.Fragment key={sIdx}>
                                    <tr className={`${(roster.type === 'cat_ast' || isAutoFit) ? 'h-auto' : 'h-7'} ${sec.bgClass || 'bg-[#cbd5b0]'}`}>
-                                      <td colSpan={dates.length} className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAutoFit ? 'py-1 px-1' : 'p-1')} text-center font-bold uppercase tracking-wide align-middle`} style={{ fontSize: getScaledFontSize('header') }}>
+                                      <td colSpan={dates.length} className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAmb ? 'py-0.5 px-0.5' : (isAutoFit ? 'py-1 px-1' : 'p-1'))} text-center font-bold uppercase tracking-wide align-middle`} style={{ fontSize: getScaledFontSize('header') }}>
                                          <span className={`block ${isAutoFit ? 'py-0.5 leading-tight' : (roster.type === 'cat_ast' ? 'leading-snug' : 'leading-tight')}`}>{sec.title}</span>
                                       </td>
                                    </tr>
@@ -650,9 +651,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose }) =
                                               <td 
                                                 key={`${row.id}-${dStr}`} 
                                                 rowSpan={isMerged ? sec.rows.length : 1}
-                                                className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAutoFit ? 'py-1 px-1' : 'p-1')} text-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi) ? 'align-top' : 'align-middle'} h-auto ${cellBgClass}`}
+                                                className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAutoFit ? 'py-1 px-1' : 'p-1')} text-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi || isAmb) ? 'align-top' : 'align-middle'} h-auto ${cellBgClass}`}
                                               >
-                                                 <div className={`flex flex-col items-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi) ? 'justify-start pt-0.5' : 'justify-center'} w-full ${(roster.type === 'cat_ast' || isAutoFit) ? 'h-auto' : 'h-full'} ${roster.type === 'cat_ast' ? 'leading-snug' : 'leading-tight'} px-0.5 ${roster.type === 'cat_ast' ? 'py-1' : 'py-0.5'}`}>
+                                                 <div className={`flex flex-col items-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi || isAmb) ? 'justify-start pt-0.5' : 'justify-center'} w-full ${(roster.type === 'cat_ast' || isAutoFit) ? 'h-auto' : 'h-full'} ${roster.type === 'cat_ast' ? 'leading-snug' : 'leading-tight'} px-0.5 ${roster.type === 'cat_ast' ? 'py-1' : 'py-0.5'}`}>
                                                     {(isHoliday || isOptional) && (
                                                        <span className={`font-black ${isHoliday ? 'text-red-600' : 'text-blue-600'} block tracking-widest ${shiftsInCell.length > 0 ? 'mb-0.5' : ''}`} style={{ fontSize: getScaledFontSize('tiny') }}>
                                                           {isHoliday ? 'FERIADO' : 'FACULTATIVO'}
