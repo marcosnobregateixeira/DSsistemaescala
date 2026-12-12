@@ -617,12 +617,12 @@ class StoreService {
     this.notify();
   }
 
-  getCurrentUser(): User {
+  getCurrentUser(): User | null {
     try {
       const data = sessionStorage.getItem('current_user');
       if (data) return JSON.parse(data);
     } catch (e) {}
-    return { id: 'admin', username: 'Administrador', role: 'ADMIN' };
+    return null;
   }
   
   // --- MÉTODOS DEPRECATED/REMOVIDOS (Mantidos como stub para evitar quebra de build imediata, mas seguros) ---

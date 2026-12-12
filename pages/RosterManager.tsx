@@ -85,7 +85,7 @@ export const RosterManager: React.FC = () => {
   const [editingRowPos, setEditingRowPos] = useState<{sIdx: number, rIdx: number} | null>(null);
   const [editingLegendId, setEditingLegendId] = useState<string | null>(null); // Shift ID para edição de legenda
 
-  const isAdmin = db.getCurrentUser().role === 'ADMIN';
+  const isAdmin = db.getCurrentUser()?.role === 'ADMIN';
 
   const appearance = settings.appearance || { fontFamily: 'Inter', fontSize: 'medium', textCase: 'uppercase' };
 
