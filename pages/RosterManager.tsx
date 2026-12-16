@@ -8,7 +8,7 @@ import {
   Trash2, Plus, PlusCircle, MinusCircle, FileText, 
   Edit3, Search, X as CloseIcon, User, Scale, 
   Check, ChevronDown, Calendar, Wand2,
-  Columns, Zap, Sparkles, Eye, EyeOff
+  Columns, Zap, Sparkles, Eye, EyeOff, Type
 } from 'lucide-react';
 import { PrintPreview } from '../components/pdf/PrintPreview';
 
@@ -56,6 +56,8 @@ export const RosterManager: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [soldiers, setSoldiers] = useState<Soldier[]>([]);
   const [showPrint, setShowPrint] = useState(false);
+  const PSI_FONT_STEPS = [1, 1.2, 1.3, 1.4];
+  const [psiFontScale, setPsiFontScale] = useState<number>(1);
 
   // Estado do Menu Suspenso de Categorias
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
@@ -113,6 +115,24 @@ export const RosterManager: React.FC = () => {
           default: return 'uppercase';
       }
   };
+
+  useEffect(() => {
+    setPsiFontScale(1);
+  }, [selectedRoster?.id, selectedRoster?.type]);
+
+  const handleCyclePsiFontScale = () => {
+    if (selectedRoster?.type !== 'cat_psi') return;
+    const idx = PSI_FONT_STEPS.findIndex(s => Math.abs(s - psiFontScale) < 0.01);
+    setPsiFontScale(PSI_FONT_STEPS[(idx + 1) % PSI_FONT_STEPS.length]);
+  };
+
+  const getPsiEditorFontStyle = (basePt: number): React.CSSProperties | undefined => {
+    if (selectedRoster?.type !== 'cat_psi' || psiFontScale <= 1) return undefined;
+    return { fontSize: `${(basePt * psiFontScale).toFixed(2)}pt` };
+  };
+
+  const getPsiMainBasePt = (size: string) => size === 'small' ? 7 : size === 'large' ? 11 : 9;
+  const getPsiSmallBasePt = (size: string) => size === 'small' ? 6 : size === 'large' ? 9 : 7;
 
   useEffect(() => { 
     loadData(); 
@@ -196,9 +216,14 @@ export const RosterManager: React.FC = () => {
     settings.rosterCategories.find(c => c.id === activeTab) || settings.rosterCategories[0],
   [settings.rosterCategories, activeTab]);
 
-  const filteredRostersByTab = useMemo(() => 
-    rosters.filter(r => r.type === activeTab), 
-  [rosters, activeTab]);
+  const filteredRostersByTab = useMemo(() => {
+    const seen = new Set<string>();
+    return rosters.filter(r => {
+      if (r.type !== activeTab || !r.id || seen.has(r.id)) return false;
+      seen.add(r.id);
+      return true;
+    });
+  }, [rosters, activeTab]);
 
   const filteredSoldiersForSearch = useMemo(() => {
     const active = soldiers.filter(s => s.status === Status.ATIVO);
@@ -565,7 +590,7 @@ export const RosterManager: React.FC = () => {
     };
     db.saveRoster(newRoster);
     
-    setRosters(prev => [newRoster, ...prev]);
+    setRosters(prev => [newRoster, ...prev.filter(r => r.id !== newRoster.id)]);
     setSelectedRoster(newRoster);
     setIsCreating(false);
 
@@ -1102,6 +1127,21 @@ export const RosterManager: React.FC = () => {
             {isAdmin && selectedRoster.type !== 'cat_amb' && (
               <button onClick={detectHolidaysForCurrentRoster} className="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white px-4 py-2 rounded-lg flex items-center space-x-2 font-black text-[10px] shadow-sm transition-all border border-blue-200 dark:border-blue-800" title="Detectar feriados nacionais automaticamente">
                 <Calendar size={14}/> <span>FERIADOS</span>
+              </button>
+            )}
+            {selectedRoster.type === 'cat_psi' && (
+              <button
+                type="button"
+                onClick={handleCyclePsiFontScale}
+                className={`px-4 py-2 rounded-lg flex items-center space-x-2 font-black text-[10px] shadow-sm transition-all border ${
+                  psiFontScale > 1
+                    ? 'bg-amber-500 text-white border-amber-600 hover:bg-amber-600'
+                    : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500 hover:text-white border-amber-200 dark:border-amber-800'
+                }`}
+                title="Aumentar tamanho da fonte exclusivamente na escala de Psicologia"
+              >
+                <Type size={14} />
+                <span>{psiFontScale > 1 ? `FONTE +${Math.round((psiFontScale - 1) * 100)}%` : 'AUMENTAR FONTE'}</span>
               </button>
             )}
             <button onClick={() => setShowPrint(true)} className="bg-gov-green text-white px-4 py-2 rounded-lg flex items-center space-x-2 font-black text-[10px] shadow-lg hover:bg-green-700">
@@ -1674,6 +1714,7 @@ export const RosterManager: React.FC = () => {
                      <input
                        readOnly={!isAdmin}
                        className={`w-full text-center text-[10pt] font-bold uppercase outline-none bg-transparent text-gray-800 ${isAdmin ? 'hover:bg-gray-50 focus:bg-yellow-50 placeholder-gray-400' : 'pointer-events-none'}`}
+                       style={getPsiEditorFontStyle(10)}
                        value={(selectedRoster.headerTitle !== undefined ? selectedRoster.headerTitle : settings.orgName).replace(/\s*\(TESTE CONEXÃO[^)]+\)/g, '')}
                        onChange={e => updateRoster({...selectedRoster, headerTitle: e.target.value.toUpperCase()})}
                        placeholder={isAdmin ? "CLIQUE PARA EDITAR O TÍTULO DA ORGANIZAÇÃO" : ""}
@@ -1681,10 +1722,11 @@ export const RosterManager: React.FC = () => {
                      <input 
                        readOnly={!isAdmin}
                        className={`w-full text-center text-[13pt] font-black uppercase mt-1 outline-none text-black ${isAdmin ? 'hover:bg-gray-50 focus:bg-yellow-50' : 'pointer-events-none'}`}
+                       style={getPsiEditorFontStyle(13)}
                        value={selectedRoster.title}
                        onChange={e => updateRoster({...selectedRoster, title: e.target.value.toUpperCase()})}
                      />
-                     <div className="text-[9pt] font-bold mt-1 uppercase text-black">
+                     <div className="text-[9pt] font-bold mt-1 uppercase text-black" style={getPsiEditorFontStyle(9)}>
                          DO DIA {new Date(selectedRoster.startDate + 'T12:00:00').toLocaleDateString('pt-BR')} A {new Date(selectedRoster.endDate + 'T12:00:00').toLocaleDateString('pt-BR')}
                       </div>
                    </div>
@@ -1695,6 +1737,7 @@ export const RosterManager: React.FC = () => {
                     <input 
                         readOnly={!isAdmin}
                         className={`w-full bg-transparent text-center font-bold text-[8pt] uppercase outline-none text-black ${isAdmin ? 'placeholder-gray-500' : 'pointer-events-none'}`}
+                        style={getPsiEditorFontStyle(8)}
                         value={selectedRoster.subTitle || ''}
                         onChange={e => updateRoster({...selectedRoster, subTitle: e.target.value})}
                         placeholder={isAdmin ? "SUBTÍTULO DA ESCALA (OPCIONAL)" : ""}
@@ -1771,8 +1814,8 @@ export const RosterManager: React.FC = () => {
                              const cycleInfo = getCycleInfo(d);
                              return (
                                <td key={d.toISOString()} className={`${bgClass} border border-black p-0.5 text-center relative group`} style={{ width: `${100 / dates.length}%` }}>
-                                  <div className="font-bold text-[8pt] uppercase leading-none">{['DOM','SEG','TER','QUA','QUI','SEX','SAB'][d.getDay()]}</div>
-                                  <div className="text-[8pt] leading-none mt-0.5 mb-0.5">{d.getDate().toString().padStart(2,'0')}/{String(d.getMonth()+1).padStart(2,'0')}</div>
+                                  <div className="font-bold text-[8pt] uppercase leading-none" style={getPsiEditorFontStyle(8)}>{['DOM','SEG','TER','QUA','QUI','SEX','SAB'][d.getDay()]}</div>
+                                  <div className="text-[8pt] leading-none mt-0.5 mb-0.5" style={getPsiEditorFontStyle(8)}>{d.getDate().toString().padStart(2,'0')}/{String(d.getMonth()+1).padStart(2,'0')}</div>
                                   
                                   {isHoliday && (
                                      <div className="mt-0.5 bg-red-600 text-white text-[6pt] font-black py-0.5 px-1 rounded shadow-sm leading-none inline-block">
@@ -1825,6 +1868,7 @@ export const RosterManager: React.FC = () => {
                                    <input 
                                       readOnly={!isAdmin}
                                       className={`w-full bg-transparent text-center font-bold text-[9pt] uppercase outline-none text-black ${isAdmin ? '' : 'pointer-events-none'}`}
+                                      style={getPsiEditorFontStyle(9)}
                                       value={sec.title}
                                       onChange={e => updateSectionTitle(sIdx, e.target.value)}
                                    />
@@ -1919,14 +1963,16 @@ export const RosterManager: React.FC = () => {
 
                                                  return (
                                                    <div key={idx} className={`w-full relative group/item text-black ${shift.isHidden ? 'opacity-50 print:hidden' : ''}`} style={{ fontFamily: appearance.fontFamily }}>
-                                                     <div className={`${getFontSizeClass(appearance.fontSize)} ${getTextCaseClass(appearance.textCase)} font-bold text-center leading-none truncate w-full px-0.5 ${shift.isHidden ? 'line-through text-gray-500' : ''}`}>
+                                                     <div className={`${getFontSizeClass(appearance.fontSize)} ${getTextCaseClass(appearance.textCase)} font-bold text-center leading-none truncate w-full px-0.5 ${shift.isHidden ? 'line-through text-gray-500' : ''}`} style={getPsiEditorFontStyle(getPsiMainBasePt(appearance.fontSize))}>
                                                        {getAbbreviatedRank(sdr.rank)} {sdr.matricula || ''} {sdr.name.split(' ')[0]} {sdr.roleShort}
                                                        {shift.isHidden && <span className="ml-1 text-[5pt] text-red-500 no-underline">(OCULTO)</span>}
                                                      </div>
-                                                     <div className={`${getSmallFontSizeClass(appearance.fontSize)} text-center mt-0.5 font-bold leading-none ${shift.isHidden ? 'text-gray-400 line-through' : 'text-gray-600'}`}>
-                                                        {sdr.phone || '-'}
-                                                     </div>
-                                                     <div className={`${getSmallFontSizeClass(appearance.fontSize)} text-center mt-0.5 font-black text-blue-800 leading-none min-h-[8px]`}>
+                                                     {!((selectedRoster.type === 'cat_psi' || activeTab === 'cat_psi') && (row.hidePhone || selectedRoster.hidePhone)) && (
+                                                       <div className={`${getSmallFontSizeClass(appearance.fontSize)} text-center mt-0.5 font-bold leading-none ${shift.isHidden ? 'text-gray-400 line-through' : 'text-gray-600'}`} style={getPsiEditorFontStyle(getPsiSmallBasePt(appearance.fontSize))}>
+                                                          {sdr.phone || '-'}
+                                                       </div>
+                                                     )}
+                                                     <div className={`${getSmallFontSizeClass(appearance.fontSize)} text-center mt-0.5 font-black text-blue-800 leading-none min-h-[8px]`} style={getPsiEditorFontStyle(getPsiSmallBasePt(appearance.fontSize))}>
                                                         {isAdmin && editingLegendId === shiftId ? (
                                                            <input 
                                                              autoFocus
@@ -1985,16 +2031,28 @@ export const RosterManager: React.FC = () => {
                                            
                                            {dIdx === 0 && isAdmin && (
                                               <div 
-                                                className="absolute left-0 top-0 z-10 p-1"
+                                                className="absolute left-0 top-0 z-20 p-1 flex items-center space-x-1"
                                                 onClick={(e) => { 
                                                     e.stopPropagation(); 
-                                                    e.preventDefault();
-                                                    deleteRow(sIdx, rIdx); 
-                                                }} 
+                                                }}
                                               >
-                                                <div className="bg-red-500 text-white rounded-full p-1 shadow-md hover:scale-110 transition-transform cursor-pointer" title="Excluir Linha">
+                                                <div 
+                                                  onClick={(e) => { e.stopPropagation(); deleteRow(sIdx, rIdx); }}
+                                                  className="bg-red-500 text-white rounded-full p-1 shadow-md hover:scale-110 transition-transform cursor-pointer" 
+                                                  title="Excluir Linha"
+                                                >
                                                     <Trash2 size={10}/>
                                                 </div>
+                                                {(selectedRoster.type === 'cat_psi' || activeTab === 'cat_psi') && (
+                                                  <button 
+                                                    type="button"
+                                                    onClick={(e) => { e.stopPropagation(); toggleRowPhone(sIdx, rIdx); }}
+                                                    className={`rounded-full p-1 shadow-md transition-colors cursor-pointer ${row.hidePhone ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-blue-500 text-white hover:bg-blue-600'} hover:scale-110`}
+                                                    title={row.hidePhone ? "Exibir Contatos nesta linha" : "Ocultar Contatos nesta linha"}
+                                                  >
+                                                    {row.hidePhone ? <EyeOff size={10}/> : <Eye size={10}/>}
+                                                  </button>
+                                                )}
                                               </div>
                                            )}
                                         </td>
@@ -2029,6 +2087,7 @@ export const RosterManager: React.FC = () => {
                                 <input 
                                   readOnly={!isAdmin}
                                   className={`text-[7pt] font-bold text-gray-500 uppercase bg-transparent border-none w-full outline-none ${isAdmin ? 'placeholder-gray-400' : 'pointer-events-none'}`}
+                                  style={getPsiEditorFontStyle(7)}
                                   value={selectedRoster.observationsTitle || 'OBSERVAÇÕES GERAIS'}
                                   onChange={(e) => updateRoster({...selectedRoster, observationsTitle: e.target.value})}
                                   placeholder={isAdmin ? "CLIQUE PARA EDITAR TÍTULO" : ""}
@@ -2046,6 +2105,7 @@ export const RosterManager: React.FC = () => {
                             <textarea 
                                 readOnly={!isAdmin}
                                 className={`w-full bg-transparent resize-none outline-none border border-transparent text-[7pt] h-14 text-black ${isAdmin ? 'hover:border-gray-300' : 'pointer-events-none'}`} 
+                                style={getPsiEditorFontStyle(7)}
                                 value={selectedRoster.observations}
                                 onChange={e => updateRoster({...selectedRoster, observations: e.target.value})}
                                 placeholder={isAdmin ? "Digite as observações..." : ""}
@@ -2053,7 +2113,7 @@ export const RosterManager: React.FC = () => {
                         </div>
                         <div className="w-1/2 pl-2 border-l border-gray-300 relative">
                              <div className="flex justify-between items-center mb-1">
-                                <label className="text-[7pt] font-bold text-gray-500 uppercase">ALTERAÇÕES:</label>
+                                <label className="text-[7pt] font-bold text-gray-500 uppercase" style={getPsiEditorFontStyle(7)}>ALTERAÇÕES:</label>
                                 {isAdmin && (
                                     <button 
                                       onClick={handleAutoSituation}
@@ -2067,6 +2127,7 @@ export const RosterManager: React.FC = () => {
                              <textarea 
                                 readOnly={!isAdmin}
                                 className={`w-full bg-transparent resize-none outline-none border border-transparent text-[7pt] h-14 text-black ${isAdmin ? 'hover:border-gray-300' : 'pointer-events-none'}`} 
+                                style={getPsiEditorFontStyle(7)}
                                 value={selectedRoster.situationText || ''}
                                 onChange={e => updateRoster({...selectedRoster, situationText: e.target.value})}
                                 placeholder={isAdmin ? "Ex: Sd Fulano (Férias), Cb Sicrano (LTS)..." : ""}
@@ -2075,7 +2136,7 @@ export const RosterManager: React.FC = () => {
                      </div>
                      
                      <div className="flex flex-col items-center justify-center mt-2 relative">
-                        <div className="absolute right-0 top-0 text-[8pt] font-bold text-black">
+                        <div className="absolute right-0 top-0 text-[8pt] font-bold text-black" style={getPsiEditorFontStyle(8)}>
                            {settings.city}, 
                            <input 
                              readOnly={!isAdmin}
@@ -2088,9 +2149,9 @@ export const RosterManager: React.FC = () => {
 
                         <div className="text-center w-1/3 mx-auto mt-4 text-black">
                             <div className="w-full border-b border-black mb-0.5"></div>
-                            <p className="font-bold uppercase text-[8pt] leading-none">{settings.directorName} – {settings.directorRank}</p>
-                            <p className="uppercase text-[7pt] leading-none mt-1">{settings.directorRole}</p>
-                            <p className="uppercase text-[7pt] leading-none mt-1">{settings.directorMatricula}</p> 
+                            <p className="font-bold uppercase text-[8pt] leading-none" style={getPsiEditorFontStyle(8)}>{settings.directorName} – {settings.directorRank}</p>
+                            <p className="uppercase text-[7pt] leading-none mt-1" style={getPsiEditorFontStyle(7)}>{settings.directorRole}</p>
+                            <p className="uppercase text-[7pt] leading-none mt-1" style={getPsiEditorFontStyle(7)}>{settings.directorMatricula}</p> 
                         </div>
                      </div>
                 </div>
@@ -2223,7 +2284,9 @@ export const RosterManager: React.FC = () => {
       {showPrint && selectedRoster && (
         <PrintPreview 
           roster={selectedRoster} 
-          onClose={() => setShowPrint(false)} 
+          onClose={() => setShowPrint(false)}
+          initialPsiFontScale={psiFontScale}
+          onPsiFontScaleChange={setPsiFontScale}
         />
       )}
     </div>

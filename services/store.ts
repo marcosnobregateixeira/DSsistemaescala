@@ -495,13 +495,18 @@ class StoreService {
   }
 
   getRosters(): Roster[] {
-    return this.getLocal<Roster[]>('rosters') || [];
+    const raw = this.getLocal<Roster[]>('rosters') || [];
+    const seen = new Set<string>();
+    return raw.filter(r => {
+      if (!r?.id || seen.has(r.id)) return false;
+      seen.add(r.id);
+      return true;
+    });
   }
 
   async saveRoster(roster: Roster): Promise<void> {
-    const rosters = this.getRosters();
-    const index = rosters.findIndex(r => r.id === roster.id);
-    if (index >= 0) rosters[index] = roster; else rosters.push(roster);
+    const rosters = this.getRosters().filter(r => r.id !== roster.id);
+    rosters.unshift(roster);
     
     this.setLocal('rosters', rosters);
 
