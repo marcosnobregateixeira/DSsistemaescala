@@ -644,7 +644,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                         </div>
                     )}
                     <div ref={isAutoFit ? wrapperRef : undefined} className="border-2 border-black relative flex flex-col px-1 flex-1 overflow-hidden">
-                       <table ref={isAutoFit ? tableRef : undefined} className={`w-full ${(roster.type === 'cat_ast' || (isAutoFit && !isAmb)) ? 'h-auto' : 'h-full'} table-fixed border-collapse`} style={{ fontSize: getScaledFontSize('cell'), ...(isPsi ? { lineHeight: isPsiZoomed ? 1.05 : 1.15 } : {}) }}>
+                       <table ref={isAutoFit ? tableRef : undefined} className={`w-full ${(roster.type === 'cat_ast' || (isAutoFit && !isAmb)) ? 'h-auto' : 'h-full'} table-fixed border-collapse`} style={{ fontSize: getScaledFontSize('cell', isOdo ? 1.3 : 1), ...((isPsi || isOdo) ? { lineHeight: (isPsiZoomed || isOdo) ? 1.05 : 1.15 } : {}) }}>
                           <thead>
                             <tr className={(roster.type === 'cat_ast' || isAutoFit) ? 'h-auto' : 'h-6'}>
                                {dates.map((d) => {
@@ -658,16 +658,16 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                                   if (isOptional) bgClass = 'bg-blue-100';
 
                                   return (
-                                     <th key={d.toISOString()} className={`${bgClass} border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAmb ? 'py-0.5 px-0.5' : (isPsiZoomed ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1')))} text-center align-middle`} style={{ width: `${100 / dates.length}%` }}>
-                                        <div className={`font-black uppercase ${roster.type === 'cat_ast' ? 'leading-snug' : (isPsiZoomed ? 'leading-none' : 'leading-tight')}`} style={{ fontSize: getScaledFontSize('header') }}>{['DOM','SEG','TER','QUA','QUI','SEX','SAB'][d.getDay()]}</div>
-                                        <div className={`font-bold ${roster.type === 'cat_ast' ? 'leading-snug' : (isPsiZoomed ? 'leading-none mt-0' : 'leading-tight mt-0.5')}`} style={{ fontSize: getScaledFontSize('tiny') }}>{d.getDate().toString().padStart(2,'0')}/{String(d.getMonth()+1).padStart(2,'0')}</div>
+                                     <th key={d.toISOString()} className={`${bgClass} border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAmb ? 'py-0.5 px-0.5' : ((isPsiZoomed || isOdo) ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1')))} text-center align-middle`} style={{ width: `${100 / dates.length}%` }}>
+                                        <div className={`font-black uppercase ${roster.type === 'cat_ast' ? 'leading-snug' : ((isPsiZoomed || isOdo) ? 'leading-none' : 'leading-tight')}`} style={{ fontSize: getScaledFontSize('header', isOdo ? 1.15 : 1) }}>{['DOM','SEG','TER','QUA','QUI','SEX','SAB'][d.getDay()]}</div>
+                                        <div className={`font-bold ${roster.type === 'cat_ast' ? 'leading-snug' : ((isPsiZoomed || isOdo) ? 'leading-none mt-0' : 'leading-tight mt-0.5')}`} style={{ fontSize: getScaledFontSize('tiny', isOdo ? 1.15 : 1) }}>{d.getDate().toString().padStart(2,'0')}/{String(d.getMonth()+1).padStart(2,'0')}</div>
                                         {isHoliday && (
-                                           <div className="mt-0.5 bg-red-600 text-white font-black py-0.5 px-0.5 rounded shadow-sm leading-none" style={{ fontSize: getScaledFontSize('tiny') }}>
+                                           <div className="mt-0.5 bg-red-600 text-white font-black py-0.5 px-0.5 rounded shadow-sm leading-none" style={{ fontSize: getScaledFontSize('tiny', isOdo ? 1.15 : 1) }}>
                                               FERIADO
                                            </div>
                                         )}
                                         {isOptional && (
-                                           <div className="mt-0.5 bg-blue-600 text-white font-black py-0.5 px-0.5 rounded shadow-sm leading-none" style={{ fontSize: getScaledFontSize('tiny') }}>
+                                           <div className="mt-0.5 bg-blue-600 text-white font-black py-0.5 px-0.5 rounded shadow-sm leading-none" style={{ fontSize: getScaledFontSize('tiny', isOdo ? 1.15 : 1) }}>
                                               FACULTATIVO
                                            </div>
                                         )}
@@ -680,8 +680,8 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                              {(roster.sections || []).map((sec, sIdx) => (
                                 <React.Fragment key={sIdx}>
                                    <tr className={`${(roster.type === 'cat_ast' || isAutoFit) ? 'h-auto' : 'h-7'} ${sec.bgClass || 'bg-[#cbd5b0]'}`}>
-                                      <td colSpan={dates.length} className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAmb ? 'py-0.5 px-0.5' : (isPsiZoomed ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1')))} text-center font-bold uppercase tracking-wide align-middle`} style={{ fontSize: getScaledFontSize('header') }}>
-                                         <span className={`block ${isPsiZoomed ? 'py-0 leading-none' : (isAutoFit ? 'py-0.5 leading-tight' : (roster.type === 'cat_ast' ? 'leading-snug' : 'leading-tight'))}`}>{sec.title}</span>
+                                      <td colSpan={dates.length} className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAmb ? 'py-0.5 px-0.5' : ((isPsiZoomed || isOdo) ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1')))} text-center font-bold uppercase tracking-wide align-middle`} style={{ fontSize: getScaledFontSize('header', isOdo ? 1.15 : 1) }}>
+                                         <span className={`block ${(isPsiZoomed || isOdo) ? 'py-0 leading-none' : (isAutoFit ? 'py-0.5 leading-tight' : (roster.type === 'cat_ast' ? 'leading-snug' : 'leading-tight'))}`}>{sec.title}</span>
                                       </td>
                                    </tr>
                                   {sec.rows.map((row, rIdx) => (
@@ -718,11 +718,11 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                                               <td 
                                                 key={`${row.id}-${dStr}`} 
                                                 rowSpan={isMerged ? sec.rows.length : 1}
-                                                className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isPsiZoomed ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1'))} text-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi || isAmb) ? 'align-top' : 'align-middle'} h-auto ${cellBgClass}`}
+                                                className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : ((isPsiZoomed || isOdo) ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1'))} text-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi || isAmb) ? 'align-top' : 'align-middle'} h-auto ${cellBgClass}`}
                                               >
-                                                 <div className={`flex flex-col items-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi || isAmb) ? (isPsiZoomed ? 'justify-start pt-0' : 'justify-start pt-0.5') : 'justify-center'} w-full ${(roster.type === 'cat_ast' || (isAutoFit && !isAmb)) ? 'h-auto' : 'h-full'} ${roster.type === 'cat_ast' ? 'leading-snug' : (isPsiZoomed ? 'leading-none' : 'leading-tight')} px-0.5 ${roster.type === 'cat_ast' ? 'py-1' : (isPsiZoomed ? 'py-0' : 'py-0.5')}`}>
+                                                 <div className={`flex flex-col items-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi || isAmb) ? ((isPsiZoomed || isOdo) ? 'justify-start pt-0' : 'justify-start pt-0.5') : 'justify-center'} w-full ${(roster.type === 'cat_ast' || (isAutoFit && !isAmb)) ? 'h-auto' : 'h-full'} ${roster.type === 'cat_ast' ? 'leading-snug' : ((isPsiZoomed || isOdo) ? 'leading-none' : 'leading-tight')} px-0.5 ${roster.type === 'cat_ast' ? 'py-1' : ((isPsiZoomed || isOdo) ? 'py-0' : 'py-0.5')}`}>
                                                     {(isHoliday || isOptional) && (
-                                                       <span className={`font-black ${isHoliday ? 'text-red-600' : 'text-blue-600'} block tracking-widest ${shiftsInCell.length > 0 ? (isPsiZoomed ? 'mb-0' : 'mb-0.5') : ''}`} style={{ fontSize: getScaledFontSize('tiny') }}>
+                                                       <span className={`font-black ${isHoliday ? 'text-red-600' : 'text-blue-600'} block tracking-widest ${shiftsInCell.length > 0 ? ((isPsiZoomed || isOdo) ? 'mb-0' : 'mb-0.5') : ''}`} style={{ fontSize: getScaledFontSize('tiny', isOdo ? 1.15 : 1) }}>
                                                           {isHoliday ? 'FERIADO' : 'FACULTATIVO'}
                                                        </span>
                                                     )}
@@ -731,15 +731,15 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                                                        const sdr = allSoldiers.find(s => s.id === shift.soldierId);
                                                        const legend = shift?.note || '';
                                                        return sdr ? (
-                                                          <div key={i} className={`flex flex-col items-center justify-center w-full ${roster.type === 'cat_ast' ? 'leading-snug' : (isPsiZoomed ? 'leading-none' : 'leading-tight')} ${roster.type === 'cat_ast' ? 'mb-1' : (isPsiZoomed ? 'mb-0' : (isAutoFit ? 'mb-0.5' : 'mb-0.5'))} last:mb-0`}>
-                                                             <div className={`font-bold text-center w-full break-words tracking-tight ${roster.type === 'cat_ast' ? 'leading-snug' : (isPsiZoomed ? 'leading-none' : 'leading-tight')}`} style={{ fontSize: getScaledFontSize('name'), ...textTransformStyle }}>
+                                                          <div key={i} className={`flex flex-col items-center justify-center w-full ${roster.type === 'cat_ast' ? 'leading-snug' : ((isPsiZoomed || isOdo) ? 'leading-none' : 'leading-tight')} ${roster.type === 'cat_ast' ? 'mb-1' : ((isPsiZoomed || isOdo) ? 'mb-0' : 'mb-0.5')} last:mb-0`}>
+                                                             <div className={`font-bold text-center w-full break-words tracking-tight ${roster.type === 'cat_ast' ? 'leading-snug' : ((isPsiZoomed || isOdo) ? 'leading-none' : 'leading-tight')}`} style={{ fontSize: getScaledFontSize('name', isOdo ? 1.3 : 1), ...textTransformStyle }}>
                                                                 {getAbbreviatedRank(sdr.rank)} {sdr.matricula ? sdr.matricula + ' ' : ''}{sdr.name} {sdr.roleShort}
                                                              </div>
                                                              {!row.hidePhone && !roster.hidePhone && (settings.showPhoneInPrint || sdr.phone) && sdr.phone && (
-                                                                <div className={`text-gray-600 font-bold ${roster.type === 'cat_ast' ? 'mt-0 leading-snug' : (isPsiZoomed ? 'mt-0 leading-none' : 'mt-0.5 leading-tight')}`} style={{ fontSize: getScaledFontSize('phone') }}>{sdr.phone || '-'}</div>
+                                                                <div className={`text-gray-600 font-bold ${roster.type === 'cat_ast' ? 'mt-0 leading-snug' : ((isPsiZoomed || isOdo) ? 'mt-0 leading-none' : 'mt-0.5 leading-tight')}`} style={{ fontSize: getScaledFontSize('phone', isOdo ? 1.2 : 1) }}>{sdr.phone || '-'}</div>
                                                              )}
                                                              {legend && (
-                                                                <div className={`font-black ${roster.type === 'cat_ast' ? 'mt-0 leading-snug' : (isPsiZoomed ? 'mt-0 leading-none' : 'mt-0.5 leading-tight')} ${legend.trim().toUpperCase().startsWith('ANIV') ? 'text-green-800' : 'text-blue-800'}`} style={{ fontSize: getScaledFontSize('phone', 0.9) }}>
+                                                                <div className={`font-black ${roster.type === 'cat_ast' ? 'mt-0 leading-snug' : ((isPsiZoomed || isOdo) ? 'mt-0 leading-none' : 'mt-0.5 leading-tight')} ${legend.trim().toUpperCase().startsWith('ANIV') ? 'text-green-800' : 'text-blue-800'}`} style={{ fontSize: getScaledFontSize('phone', isOdo ? 1.1 : 0.9) }}>
                                                                    {legend.trim().toUpperCase().startsWith('ANIV') 
                                                                      ? `ANIV (${(sdr.birthday ? new Date(sdr.birthday + 'T12:00:00') : new Date(shift.date + 'T12:00:00')).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })})`
                                                                      : legend}
@@ -748,7 +748,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                                                           </div>
                                                        ) : null;
                                                     }) : (
-                                                       !(isHoliday || isOptional) && <span className="text-gray-300" style={{ fontSize: getScaledFontSize('tiny') }}>-</span>
+                                                       !(isHoliday || isOptional) && <span className="text-gray-300" style={{ fontSize: getScaledFontSize('tiny', isOdo ? 1.15 : 1) }}>-</span>
                                                     )}
                                                  </div>
                                               </td>

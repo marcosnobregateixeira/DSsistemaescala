@@ -58,6 +58,8 @@ export const RosterManager: React.FC = () => {
   const [showPrint, setShowPrint] = useState(false);
   const PSI_FONT_STEPS = [1, 1.2, 1.3, 1.4];
   const [psiFontScale, setPsiFontScale] = useState<number>(1);
+  const ODO_FONT_STEPS = [1, 1.2, 1.4, 1.6, 1.8];
+  const [odoFontScale, setOdoFontScale] = useState<number>(1.4);
 
   // Estado do Menu Suspenso de Categorias
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
@@ -118,6 +120,7 @@ export const RosterManager: React.FC = () => {
 
   useEffect(() => {
     setPsiFontScale(1);
+    setOdoFontScale(1.4);
   }, [selectedRoster?.id, selectedRoster?.type]);
 
   const handleCyclePsiFontScale = () => {
@@ -126,9 +129,21 @@ export const RosterManager: React.FC = () => {
     setPsiFontScale(PSI_FONT_STEPS[(idx + 1) % PSI_FONT_STEPS.length]);
   };
 
+  const handleCycleOdoFontScale = () => {
+    if (selectedRoster?.type !== 'cat_odo') return;
+    const idx = ODO_FONT_STEPS.findIndex(s => Math.abs(s - odoFontScale) < 0.01);
+    setOdoFontScale(ODO_FONT_STEPS[(idx + 1) % ODO_FONT_STEPS.length]);
+  };
+
   const getPsiEditorFontStyle = (basePt: number): React.CSSProperties | undefined => {
-    if (selectedRoster?.type !== 'cat_psi' || psiFontScale <= 1) return undefined;
-    return { fontSize: `${(basePt * psiFontScale).toFixed(2)}pt` };
+    const activeScale =
+      selectedRoster?.type === 'cat_psi'
+        ? psiFontScale
+        : selectedRoster?.type === 'cat_odo'
+          ? odoFontScale
+          : 1;
+    if (activeScale <= 1) return undefined;
+    return { fontSize: `${(basePt * activeScale).toFixed(2)}pt` };
   };
 
   const getPsiMainBasePt = (size: string) => size === 'small' ? 7 : size === 'large' ? 11 : 9;
@@ -1142,6 +1157,21 @@ export const RosterManager: React.FC = () => {
               >
                 <Type size={14} />
                 <span>{psiFontScale > 1 ? `FONTE +${Math.round((psiFontScale - 1) * 100)}%` : 'AUMENTAR FONTE'}</span>
+              </button>
+            )}
+            {selectedRoster.type === 'cat_odo' && (
+              <button
+                type="button"
+                onClick={handleCycleOdoFontScale}
+                className={`px-4 py-2 rounded-lg flex items-center space-x-2 font-black text-[10px] shadow-sm transition-all border ${
+                  odoFontScale > 1
+                    ? 'bg-amber-500 text-white border-amber-600 hover:bg-amber-600'
+                    : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500 hover:text-white border-amber-200 dark:border-amber-800'
+                }`}
+                title="Aumentar tamanho da fonte exclusivamente na visualização da escala de Odontologia"
+              >
+                <Type size={14} />
+                <span>{odoFontScale > 1 ? `FONTE +${Math.round((odoFontScale - 1) * 100)}%` : 'AUMENTAR FONTE'}</span>
               </button>
             )}
             <button onClick={() => setShowPrint(true)} className="bg-gov-green text-white px-4 py-2 rounded-lg flex items-center space-x-2 font-black text-[10px] shadow-lg hover:bg-green-700">
