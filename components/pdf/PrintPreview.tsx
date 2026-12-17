@@ -64,12 +64,14 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
   const [psiFontScale, setPsiFontScale] = useState<number>(isPsi ? initialPsiFontScale : 1);
   const isPsiZoomed = isPsi && psiFontScale > 1;
   const isFirstMountRef = useRef(true);
+  const fitAttemptsRef = useRef(0);
 
   const handleCyclePsiFontScale = () => {
     if (!isPsi) return;
     const idx = PSI_FONT_STEPS.findIndex(s => Math.abs(s - psiFontScale) < 0.01);
     const next = PSI_FONT_STEPS[(idx + 1) % PSI_FONT_STEPS.length];
     if (isAutoFit) {
+      fitAttemptsRef.current = 0;
       setScale(1);
     }
     setPsiFontScale(next);
@@ -80,10 +82,11 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
     return getPrintFontSize(type, appearance.fontSize);
   };
 
-  const getScaledFontSize = (type: 'name' | 'phone' | 'header' | 'title' | 'subtitle' | 'cell' | 'meta' | 'tiny', extraMultiplier = 1) => {
+  const getScaledFontSize = (type: 'name' | 'phone' | 'header' | 'title' | 'subtitle' | 'cell' | 'meta' | 'tiny', extraMultiplier: number | string = 1) => {
     const base = getPrintFontSize(type, appearance.fontSize);
+    const safeExtraMultiplier = typeof extraMultiplier === 'number' && Number.isFinite(extraMultiplier) ? extraMultiplier : 1;
     const psiMultiplier = isPsi ? psiFontScale : 1;
-    const factor = (isAutoFit ? scale : 1) * extraMultiplier * psiMultiplier;
+    const factor = (isAutoFit ? scale : 1) * safeExtraMultiplier * psiMultiplier;
     if (factor === 1) return base;
     const match = base.match(/^([\d.]+)([a-z%]+)$/i);
     if (!match) return base;
@@ -96,23 +99,43 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
       return;
     }
     if (isAutoFit) {
+      fitAttemptsRef.current = 0;
       setScale(1);
     }
   }, [isAutoFit, isPsi, roster, appearance.fontSize]);
 
   useLayoutEffect(() => {
-    if (!isAutoFit) return;
+    if (!isAutoFit || fitAttemptsRef.current >= 15) return;
     const wrapper = wrapperRef.current;
     const table = tableRef.current;
     if (!wrapper || !table) return;
 
     const available = wrapper.clientHeight;
-    const needed = table.offsetHeight || table.scrollHeight;
-    const targetAvailable = isPsi ? Math.max(100, available - 14) : available - 2;
-    if (available > 0 && needed > targetAvailable) {
+    if (available <= 0) return;
+
+    if (isPsi) {
+      const needed = table.offsetHeight || table.scrollHeight;
+      const targetAvailable = Math.max(100, available - 14);
+      if (needed > targetAvailable) {
+        const ratio = targetAvailable / needed;
+        const nextScale = Math.max(0.30, Math.min(1, Math.floor(scale * ratio * 1000) / 1000));
+        if (nextScale < scale) {
+          fitAttemptsRef.current += 1;
+          setScale(nextScale);
+        }
+      }
+      return;
+    }
+
+    // Para tabelas com h-full (cat_amb e cat_adm), offsetHeight acompanha 100% do container mesmo sem overflow;
+    // só reduz escala quando o conteúdo realmente ultrapassar a altura disponível (> available + 1).
+    const needed = Math.max(table.offsetHeight, table.scrollHeight);
+    if (needed > available + 1) {
+      const targetAvailable = Math.max(100, available - 2);
       const ratio = targetAvailable / needed;
       const nextScale = Math.max(0.30, Math.min(1, Math.floor(scale * ratio * 1000) / 1000));
-      if (nextScale < scale) {
+      if (nextScale < scale - 0.002) {
+        fitAttemptsRef.current += 1;
         setScale(nextScale);
       }
     }
