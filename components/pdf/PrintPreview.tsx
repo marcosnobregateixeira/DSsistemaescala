@@ -33,6 +33,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
   const isOdo = roster.type === 'cat_odo';
   const isPsi = roster.type === 'cat_psi';
   const isAmb = roster.type === 'cat_amb';
+  const isAst = roster.type === 'cat_ast';
   
   // PADRÃO: PAISAGEM (LANDSCAPE) PARA TODAS AS ESCALAS
 
@@ -187,7 +188,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
     element.style.margin = '0';
     element.style.padding = '0';
     element.style.width = '297mm'; // Force A4 Landscape width
-    element.style.height = '210mm'; // Ensure A4 Landscape height
+    element.style.height = (isAst || isOdo) ? 'auto' : '210mm'; // Ensure A4 Landscape height (compact for cat_ast and cat_odo)
 
     // Injeta fix de baseline no documento principal para FontMetrics do html2canvas
     const fixStyle = document.createElement('style');
@@ -623,8 +624,8 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                </div>
             </div>
           ) : (
-            <div id="roster-pdf-content" className="w-[297mm] h-[210mm] bg-white overflow-hidden" style={{ padding: '0', fontFamily: appearance.fontFamily, backgroundColor: 'white', display: 'flex', flexDirection: 'column' }}>
-                <div className="flex flex-col h-full overflow-hidden p-2">
+            <div id="roster-pdf-content" className={`w-[297mm] ${isAst ? 'h-auto' : (isOdo ? 'h-auto max-h-[210mm]' : 'h-[210mm]')} bg-white overflow-hidden`} style={{ padding: '0', fontFamily: appearance.fontFamily, backgroundColor: 'white', display: 'flex', flexDirection: 'column' }}>
+                <div className={`flex flex-col ${isAst ? 'h-auto' : (isOdo ? 'h-auto max-h-[210mm]' : 'h-full')} overflow-hidden p-2`}>
                     <header className="text-center mb-1 relative min-h-12 flex flex-col items-center justify-center flex-shrink-0 border-b-2 border-black pb-1">
                        {settings.showLogoLeft && settings.logoLeft && <img src={settings.logoLeft} crossOrigin="anonymous" className="absolute left-0 top-1 h-12 w-12 object-contain" alt="Logo Esq" />}
                        <div className="mx-24 w-full">
@@ -643,10 +644,10 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                             {roster.subTitle}
                         </div>
                     )}
-                    <div ref={isAutoFit ? wrapperRef : undefined} className="border-2 border-black relative flex flex-col px-1 flex-1 overflow-hidden">
-                       <table ref={isAutoFit ? tableRef : undefined} className={`w-full ${(roster.type === 'cat_ast' || (isAutoFit && !isAmb)) ? 'h-auto' : 'h-full'} table-fixed border-collapse`} style={{ fontSize: getScaledFontSize('cell', isOdo ? 1.3 : 1), ...((isPsi || isOdo) ? { lineHeight: (isPsiZoomed || isOdo) ? 1.05 : 1.15 } : {}) }}>
+                    <div ref={isAutoFit ? wrapperRef : undefined} className={`border-2 border-black relative flex flex-col px-1 ${isAst ? 'h-auto' : (isOdo ? 'flex-initial min-h-0' : 'flex-1')} overflow-hidden`}>
+                       <table ref={isAutoFit ? tableRef : undefined} className={`w-full ${(isAst || (isAutoFit && !isAmb)) ? 'h-auto' : 'h-full'} table-fixed border-collapse`} style={{ fontSize: getScaledFontSize('cell', isOdo ? 1.3 : 1), ...((isPsi || isOdo) ? { lineHeight: (isPsiZoomed || isOdo) ? 1.05 : 1.15 } : {}) }}>
                           <thead>
-                            <tr className={(roster.type === 'cat_ast' || isAutoFit) ? 'h-auto' : 'h-6'}>
+                            <tr className={(isAst || isAutoFit) ? 'h-auto' : 'h-6'}>
                                {dates.map((d) => {
                                   const dStr = d.toISOString().split('T')[0];
                                   const isAmbulancia = roster.type === 'cat_amb';
@@ -679,7 +680,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                           <tbody>
                              {(roster.sections || []).map((sec, sIdx) => (
                                 <React.Fragment key={sIdx}>
-                                   <tr className={`${(roster.type === 'cat_ast' || isAutoFit) ? 'h-auto' : 'h-7'} ${sec.bgClass || 'bg-[#cbd5b0]'}`}>
+                                   <tr className={`${(isAst || isAutoFit) ? 'h-auto' : 'h-7'} ${sec.bgClass || 'bg-[#cbd5b0]'}`}>
                                       <td colSpan={dates.length} className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : (isAmb ? 'py-0.5 px-0.5' : ((isPsiZoomed || isOdo) ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1')))} text-center font-bold uppercase tracking-wide align-middle`} style={{ fontSize: getScaledFontSize('header', isOdo ? 1.15 : 1) }}>
                                          <span className={`block ${(isPsiZoomed || isOdo) ? 'py-0 leading-none' : (isAutoFit ? 'py-0.5 leading-tight' : (roster.type === 'cat_ast' ? 'leading-snug' : 'leading-tight'))}`}>{sec.title}</span>
                                       </td>
@@ -718,9 +719,9 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                                               <td 
                                                 key={`${row.id}-${dStr}`} 
                                                 rowSpan={isMerged ? sec.rows.length : 1}
-                                                className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : ((isPsiZoomed || isOdo) ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1'))} text-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi || isAmb) ? 'align-top' : 'align-middle'} h-auto ${cellBgClass}`}
+                                                className={`border border-black ${roster.type === 'cat_ast' ? 'p-1.5' : ((isPsiZoomed || isOdo) ? 'py-[1px] px-1 leading-none' : (isAutoFit ? (isPsi ? 'py-1 px-1 leading-none' : 'py-1 px-1') : 'p-1'))} text-center ${(roster.type === 'cat_odo' || isPsi || isAmb) ? 'align-top' : 'align-middle'} h-auto ${cellBgClass}`}
                                               >
-                                                 <div className={`flex flex-col items-center ${(roster.type === 'cat_odo' || roster.type === 'cat_ast' || isPsi || isAmb) ? ((isPsiZoomed || isOdo) ? 'justify-start pt-0' : 'justify-start pt-0.5') : 'justify-center'} w-full ${(roster.type === 'cat_ast' || (isAutoFit && !isAmb)) ? 'h-auto' : 'h-full'} ${roster.type === 'cat_ast' ? 'leading-snug' : ((isPsiZoomed || isOdo) ? 'leading-none' : 'leading-tight')} px-0.5 ${roster.type === 'cat_ast' ? 'py-1' : ((isPsiZoomed || isOdo) ? 'py-0' : 'py-0.5')}`}>
+                                                 <div className={`flex flex-col items-center ${(roster.type === 'cat_odo' || isPsi || isAmb) ? ((isPsiZoomed || isOdo) ? 'justify-start pt-0' : 'justify-start pt-0.5') : 'justify-center'} w-full ${(isAst || (isAutoFit && !isAmb)) ? 'h-auto' : 'h-full'} ${roster.type === 'cat_ast' ? 'leading-snug' : ((isPsiZoomed || isOdo) ? 'leading-none' : 'leading-tight')} px-0.5 ${roster.type === 'cat_ast' ? 'py-1' : ((isPsiZoomed || isOdo) ? 'py-0' : 'py-0.5')}`}>
                                                     {(isHoliday || isOptional) && (
                                                        <span className={`font-black ${isHoliday ? 'text-red-600' : 'text-blue-600'} block tracking-widest ${shiftsInCell.length > 0 ? ((isPsiZoomed || isOdo) ? 'mb-0' : 'mb-0.5') : ''}`} style={{ fontSize: getScaledFontSize('tiny', isOdo ? 1.15 : 1) }}>
                                                           {isHoliday ? 'FERIADO' : 'FACULTATIVO'}
@@ -761,7 +762,7 @@ export const PrintPreview: React.FC<PrintPreviewProps> = ({ roster, onClose, ini
                           </tbody>
                        </table>
                     </div>
-                    <div className={`mt-auto ${isPsiZoomed ? 'pt-0.5' : (isAutoFit ? 'pt-1' : 'pt-2')} flex flex-col justify-end h-auto flex-shrink-0`}>
+                    <div className={`${(isAst || isOdo) ? 'mt-2' : 'mt-auto'} ${isPsiZoomed ? 'pt-0.5' : (isAutoFit ? 'pt-1' : 'pt-2')} flex flex-col justify-end h-auto flex-shrink-0`}>
                          <div className={`flex w-full mb-0 border-b-2 border-black ${isPsiZoomed ? 'pb-0.5' : 'pb-1'}`}>
                              <div className="w-1/2 pr-1 border-r-2 border-black">
                                  <div className={`leading-tight ${isPsiZoomed ? 'pb-0.5' : 'pb-1'}`} style={{ fontSize: getOperationalFontSize('tiny') }}>
